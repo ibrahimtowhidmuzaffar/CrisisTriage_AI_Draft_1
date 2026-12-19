@@ -1,0 +1,8 @@
+{
+  "name": "crisistriage-ai",
+  "version": "1.0.0",
+  "description": "Turns messy flood messages into a shared, prioritized relief board.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

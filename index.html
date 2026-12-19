@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrisisTriage AI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #1b1f24; }
+  .wrap { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; min-height: 100vh; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  button { font: inherit; cursor: pointer; border-radius: 10px; min-height: 40px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ---------- LEFT: reporter view (light, calm, big, simple) ---------- */
+  .user { background: linear-gradient(#eaf6f1, #ffffff); padding: 28px 24px; color: #12324a; }
+  .badge-view { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #d7efe5; color: #1b5e3f; padding: 4px 10px; border-radius: 99px; }
+  .user h1 { font-size: 28px; margin: 12px 0 6px; line-height: 1.2; }
+  .user p.lead { font-size: 16px; margin: 0 0 16px; color: #345; }
+  .user textarea { width: 100%; height: 170px; font: inherit; font-size: 17px; padding: 14px; border: 2px solid #9ccdb8; border-radius: 14px; background: #fff; resize: vertical; }
+  .user textarea:focus { outline: 3px solid #bfe6d4; }
+  .user .send { width: 100%; margin-top: 10px; font-size: 18px; font-weight: 700; min-height: 54px; background: #1b7f5a; color: #fff; border: 0; }
+  .user .link { background: none; border: 0; color: #1b7f5a; text-decoration: underline; padding: 6px 0; min-height: 32px; font-size: 14px; }
+  #msg { margin-top: 10px; font-size: 15px; min-height: 22px; }
+  .err { color: #b00020; } .note { color: #8a5a00; } .ok { color: #1b5e3f; font-weight: 600; }
+  .tips { font-size: 13px; color: #567; margin-top: 4px; }
+  .mine h2 { font-size: 17px; margin: 22px 0 8px; }
+  .ticket { background: #fff; border: 1px solid #cfe5db; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .ticket .t-title { font-weight: 700; font-size: 15px; }
+  .ticket .t-sub { font-size: 14px; color: #456; margin-top: 2px; }
+  .status { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+  .st-recv { background: #fff3cd; color: #7a5a00; }
+  .st-way { background: #d7efe5; color: #1b5e3f; }
+  .st-done { background: #e3e7eb; color: #444; }
+  .privacy { font-size: 12px; color: #678; margin-top: 18px; }
+
+  /* ---------- RIGHT: relief team console (dark, dense, data-first) ---------- */
+  .team { background: #0d1117; color: #d7dde4; padding: 16px 18px; font-family: ui-monospace, Consolas, monospace; }
+  .team .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #2a3340; padding-bottom: 10px; }
+  .team h2 { margin: 0; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #fff; }
+  .live { color: #3ddc84; font-size: 12px; } .live::before { content: "● "; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .stat { background: #161c24; border: 1px solid #2a3340; border-radius: 6px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 24px; color: #fff; }
+  .stat span { font-size: 11px; text-transform: uppercase; color: #8b98a8; }
+  .stat.crit b { color: #ff5252; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button { background: #161c24; color: #d7dde4; border: 1px solid #2a3340; border-radius: 6px; padding: 6px 10px; min-height: 34px; font-size: 13px; font-family: inherit; }
+  .chips button.active { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+  .row-card { display: grid; grid-template-columns: 6px 1fr auto; gap: 10px; background: #161c24; border: 1px solid #2a3340; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+  .row-card .bar { background: #888; }
+  .row-card.Critical .bar { background: #ff3b3b; } .row-card.High .bar { background: #ff9800; } .row-card.Medium .bar { background: #f2c94c; }
+  .row-card.resolved { opacity: .45; }
+  .row-card .body { padding: 8px 0; min-width: 0; }
+  .row-card .head { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: #2a3340; color: #fff; text-transform: uppercase; }
+  .pill.Critical { background: #ff3b3b; } .pill.High { background: #ff9800; color: #111; } .pill.Medium { background: #f2c94c; color: #111; }
+  .row-card .line { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+  .row-card .line .k { color: #8b98a8; }
+  .unv { color: #ff8a80; }
+  .row-card details { font-size: 12px; color: #8b98a8; margin-top: 3px; }
+  .row-card .side { padding: 8px 10px 8px 0; display: flex; flex-direction: column; gap: 6px; align-items: stretch; justify-content: center; min-width: 120px; }
+  .team .side button { background: #161c24; color: #d7dde4; border: 1px solid #3a4656; font-size: 12px; min-height: 32px; font-family: inherit; border-radius: 6px; }
+  .team .side button.claim { background: #3b82f6; border-color: #3b82f6; color: #fff; font-weight: 700; }
+  .claimed-by { font-size: 12px; color: #3ddc84; font-weight: 700; text-align: center; }
+  .empty { color: #8b98a8; padding: 24px; text-align: center; border: 1px dashed #2a3340; border-radius: 6px; }
+  .danger { background: none; border: 1px solid #5a2a2a; color: #ff8a80; border-radius: 6px; padding: 4px 10px; min-height: 30px; font-size: 12px; font-family: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LEFT: what a person in need / a reporter sees -->
+  <div class="user">
+    <span class="badge-view">Reporter view</span>
+    <h1>Need help, or have help to offer?</h1>
+    <p class="lead">Write what is happening in your own words. Say where you are and how many people. We pass it to the relief team straight away.</p>
+    <textarea id="text" maxlength="4000" aria-label="Your message" placeholder="Example: Need boat at Jalan SS15/4, 2 elderly trapped, low battery"></textarea>
+    <button id="go" class="send">Send to relief team</button>
+    <button id="sample" class="link">Load Sample Flood Alert</button>
+    <div id="msg" role="status"></div>
+    <div class="tips">Works in English, Malay or both. Short is fine.</div>
+    <div class="mine">
+      <h2>Your reports</h2>
+      <div id="mine"></div>
+    </div>
+    <div class="privacy">Demo only. Please do not enter real names, phone numbers or addresses.</div>
+  </div>
+
+  <!-- RIGHT: what the relief team sees -->
+  <div class="team">
+    <div class="top">
+      <h2>Relief team console</h2>
+      <span class="live">LIVE</span>
+      <button id="clear" class="danger">Reset board</button>
+    </div>
+    <div class="stats">
+      <div class="stat crit"><b id="s-crit">0</b><span>Critical</span></div>
+      <div class="stat"><b id="s-open">0</b><span>Open</span></div>
+      <div class="stat"><b id="s-claimed">0</b><span>Claimed</span></div>
+      <div class="stat"><b id="s-done">0</b><span>Resolved</span></div>
+    </div>
+    <div class="chips" id="filters">
+      <button data-f="all" class="active">All</button>
+      <button data-f="critical">Critical Rescue</button>
+      <button data-f="supply">Supplies Available</button>
+      <button data-f="open">Unclaimed</button>
+    </div>
+    <div id="cards"></div>
+  </div>
+
+</div>
+<script>
+const SAMPLES = [
+  "URGENT!! Need boat at Jalan SS15/4, 2 elderly trapped, air naik cepat, phone low battery\nWe have 30 water bottles and 20 packs of food at Masjid Al-Hidayah, Subang. Boleh ambil.\nBudak demam teruk, perlukan ubat di Kampung Baru, 1 child, tolong!",
+  "Rumah saya di Taman Sri Muda kena banjir, 5 orang terperangkap atas bumbung. Please send help now\nSurau An-Nur is open for evacuees, space for about 40 people",
+  "Pakcik 70 tahun, kencing manis, kehabisan insulin, Lorong 3 Shah Alam\nHave 2 boats and 4 volunteers available near Klang, can go anywhere"
+];
+let board = [], filter = 'all', sampleIdx = 0;
+let mine = JSON.parse(localStorage.getItem('mine') || '[]');
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const rank = { Critical: 0, High: 1, Medium: 2 };
+
+function setMsg(t, cls) { $('msg').textContent = t; $('msg').className = cls || ''; }
+
+/* ---- Right side: relief team rows ---- */
+function teamCard(card) {
+  const unv = (f) => card.unverified.includes(f);
+  const d = el('div', 'row-card ' + card.urgency + (card.resolved ? ' resolved' : ''));
+  d.appendChild(el('div', 'bar'));
+  const body = el('div', 'body');
+  const head = el('div', 'head');
+  head.append(el('span', 'pill ' + card.urgency, card.urgency), el('span', 'pill', card.type));
+  body.appendChild(head);
+  const line = (k, v, bad) => { const l = el('div', 'line'); l.append(el('span', 'k', k + ': '), el('span', bad ? 'unv' : '', v + (bad ? ' (unverified)' : ''))); return l; };
+  body.append(line('LOC', card.location, unv('location')), line('PPL', card.peopleCount ?? 'unknown', unv('people_count')), line('ACT', card.neededAction, false));
+  const det = el('details'); det.append(el('summary', '', 'raw message' + (card.source === 'fallback' ? ' [basic extraction]' : '')), el('div', '', card.original));
+  body.appendChild(det);
+  d.appendChild(body);
+
+  const side = el('div', 'side');
+  if (card.claimedBy) {
+    side.appendChild(el('div', 'claimed-by', 'CLAIMED: ' + card.claimedBy));
+    const rel = el('button', '', 'Release'); rel.onclick = () => post('/api/release', { id: card.id }); side.appendChild(rel);
+  } else {
+    const c = el('button', 'claim', 'Claim / Assign');
+    c.onclick = async () => {
+      const name = prompt('Volunteer or team name:', localStorage.getItem('who') || '');
+      if (!name) return; localStorage.setItem('who', name);
+      const r = await post('/api/claim', { id: card.id, name });
+      if (r && r.error) alert(r.error);
+    };
+    side.appendChild(c);
+  }
+  const res = el('button', '', card.resolved ? 'Reopen' : 'Resolved'); res.onclick = () => post('/api/resolve', { id: card.id }); side.appendChild(res);
+  d.appendChild(side);
+  return d;
+}
+
+/* ---- Left side: the reporter's own status tickets ---- */
+function ticket(card) {
+  const t = el('div', 'ticket');
+  const what = { Rescue: 'Rescue request', 'Supply Offer': 'Supplies offered', Shelter: 'Shelter', Medical: 'Medical help' }[card.type] || card.type;
+  t.appendChild(el('div', 't-title', what));
+  t.appendChild(el('div', 't-sub', card.location !== 'unknown' ? 'Location: ' + card.location : 'Location not clear. Please add it.'));
+  let cls = 'st-recv', label = 'Received. Waiting for a team';
+  if (card.resolved) { cls = 'st-done'; label = 'Done'; }
+  else if (card.claimedBy) { cls = 'st-way'; label = 'Help is on the way (' + card.claimedBy + ')'; }
+  t.appendChild(el('span', 'status ' + cls, label));
+  return t;
+}
+
+function render() {
+  const list = board.filter((c) =>
+    filter === 'all' ? true :
+    filter === 'critical' ? (c.type === 'Rescue' && c.urgency === 'Critical') :
+    filter === 'supply' ? c.type === 'Supply Offer' : !c.claimedBy)
+    .sort((a, b) => (a.resolved - b.resolved) || (rank[a.urgency] - rank[b.urgency]) || b.createdAt.localeCompare(a.createdAt));
+  const live = board.filter((c) => !c.resolved);
+  $('s-crit').textContent = live.filter((c) => c.urgency === 'Critical').length;
+  $('s-open').textContent = live.filter((c) => !c.claimedBy).length;
+  $('s-claimed').textContent = live.filter((c) => c.claimedBy).length;
+  $('s-done').textContent = board.filter((c) => c.resolved).length;
+  const box = $('cards'); box.replaceChildren();
+  if (!list.length) box.appendChild(el('div', 'empty', 'No reports yet. Waiting for messages.'));
+  list.forEach((c) => box.appendChild(teamCard(c)));
+
+  const my = $('mine'); my.replaceChildren();
+  const tickets = mine.map((id) => board.find((c) => c.id === id)).filter(Boolean);
+  if (!tickets.length) my.appendChild(el('div', 'tips', 'Nothing sent yet.'));
+  tickets.reverse().forEach((c) => my.appendChild(ticket(c)));
+}
+
+async function load() { try { board = await (await fetch('/api/board')).json(); mine = mine.filter((id) => board.some((c) => c.id === id)); render(); } catch {} }
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json(); await load(); return r.ok ? j : { error: j.error || 'Something went wrong.' };
+}
+
+$('sample').onclick = () => { $('text').value = SAMPLES[sampleIdx++ % SAMPLES.length]; setMsg(''); };
+$('go').onclick = async () => {
+  const text = $('text').value.trim();
+  if (!text) return setMsg('Please write a message first.', 'err');
+  $('go').disabled = true; setMsg('Sending...');
+  try {
+    const r = await post('/api/triage', { text });
+    if (r.error) setMsg(r.error, 'err');
+    else {
+      mine.push(...r.added.map((c) => c.id)); localStorage.setItem('mine', JSON.stringify(mine));
+      setMsg(r.source === 'fallback' ? 'Sent. Our smart reader is offline, so the team will check it by hand.' : `Sent. The relief team can see ${r.added.length} report${r.added.length > 1 ? 's' : ''} now.`, r.source === 'fallback' ? 'note' : 'ok');
+      $('text').value = ''; render();
+    }
+  } catch { setMsg('Could not reach the server. Please try again.', 'err'); }
+  $('go').disabled = false;
+};
+$('clear').onclick = async () => { if (confirm('Reset the whole board? This deletes all reports.')) { mine = []; localStorage.setItem('mine', '[]'); await post('/api/clear', {}); } };
+$('filters').onclick = (e) => { const f = e.target.dataset.f; if (!f) return; filter = f; document.querySelectorAll('#filters button').forEach((b) => b.classList.toggle('active', b === e.target)); render(); };
+
+load(); setInterval(load, 4000);
+</script>
+</body>
+</html>
